@@ -1,0 +1,20 @@
+# private working files
+docs/
+
+# build output
+target/
+.aws-sam/
+cdk.out/
+
+# secrets / local config
+.env
+.env.*
+*.pem
+*.key
+
+# editor / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
