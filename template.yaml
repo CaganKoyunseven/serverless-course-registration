@@ -1,0 +1,97 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Serverless university course registration (SE 4458, Assignment 3)
+
+Parameters:
+  ActiveSemester:
+    Type: String
+    Default: "2026-FALL"
+  FaultInjectionEnabled:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+
+Globals:
+  Function:
+    Runtime: provided.al2023
+    Architectures: [arm64]
+    MemorySize: 128
+    Timeout: 10
+    Environment:
+      Variables:
+        ACTIVE_SEMESTER: !Ref ActiveSemester
+        FAULT_INJECTION_ENABLED: !Ref FaultInjectionEnabled
+        RUST_LOG: info
+
+Resources:
+  # One bucket, two prefixes: incoming/ (requests) and reports/ (reports).
+  DataBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      NotificationConfiguration:
+        EventBridgeConfiguration:
+          EventBridgeEnabled: true
+
+  LoadRequestFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: rust-cargolambda
+    Properties:
+      CodeUri: lambdas/load_request
+      Handler: bootstrap
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref DataBucket
+
+  RegistrationLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 14
+
+  RegistrationWorkflow:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Type: STANDARD
+      DefinitionUri: statemachine/registration.asl.json
+      DefinitionSubstitutions:
+        LoadRequestFunctionArn: !GetAtt LoadRequestFunction.Arn
+      Logging:
+        Level: ERROR
+        IncludeExecutionData: true
+        Destinations:
+          - CloudWatchLogsLogGroup:
+              LogGroupArn: !GetAtt RegistrationLogGroup.Arn
+      Policies:
+        - LambdaInvokePolicy:
+            FunctionName: !Ref LoadRequestFunction
+        - Statement:
+            - Effect: Allow
+              Action:
+                - logs:CreateLogDelivery
+                - logs:GetLogDelivery
+                - logs:UpdateLogDelivery
+                - logs:DeleteLogDelivery
+                - logs:ListLogDeliveries
+                - logs:PutResourcePolicy
+                - logs:DescribeResourcePolicies
+                - logs:DescribeLogGroups
+              Resource: "*"
+      Events:
+        RegistrationUploaded:
+          Type: EventBridgeRule
+          Properties:
+            Pattern:
+              source: ["aws.s3"]
+              detail-type: ["Object Created"]
+              detail:
+                bucket:
+                  name: [!Ref DataBucket]
+                object:
+                  key:
+                    - wildcard: "incoming/*.json"
+
+Outputs:
+  DataBucketName:
+    Value: !Ref DataBucket
+  RegistrationWorkflowArn:
+    Value: !Ref RegistrationWorkflow

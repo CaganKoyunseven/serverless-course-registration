@@ -1,0 +1,60 @@
+{
+  "Comment": "Course registration workflow (WP1 spike: load and validate the request).",
+  "StartAt": "LoadRequest",
+  "States": {
+    "LoadRequest": {
+      "Type": "Task",
+      "Resource": "${LoadRequestFunctionArn}",
+      "Parameters": {
+        "bucket.$": "$.detail.bucket.name",
+        "key.$": "$.detail.object.key"
+      },
+      "ResultPath": "$.load",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "TransientError",
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0,
+          "JitterStrategy": "FULL"
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "RegistrationFailed"
+        }
+      ],
+      "Next": "IsRequestValid"
+    },
+    "IsRequestValid": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.load.valid",
+          "BooleanEquals": true,
+          "Next": "RequestAccepted"
+        }
+      ],
+      "Default": "RequestRejected"
+    },
+    "RequestAccepted": {
+      "Type": "Succeed"
+    },
+    "RequestRejected": {
+      "Type": "Succeed"
+    },
+    "RegistrationFailed": {
+      "Type": "Fail",
+      "Error": "RegistrationFailed",
+      "Cause": "A workflow step failed after retries."
+    }
+  }
+}
