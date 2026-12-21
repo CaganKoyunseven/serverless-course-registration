@@ -6,6 +6,11 @@ Parameters:
   ActiveSemester:
     Type: String
     Default: "2026-FALL"
+  ReportScheduleState:
+    Type: String
+    Default: ENABLED
+    AllowedValues: [ENABLED, DISABLED]
+    Description: Set to DISABLED to stop the scheduled report (for example after the demo).
   FaultInjectionEnabled:
     Type: String
     Default: "true"
@@ -301,6 +306,23 @@ Resources:
         - DynamoDBWritePolicy:
             TableName: !Ref FaultInjectionTable
 
+  BuildReportFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: rust-cargolambda
+    Properties:
+      CodeUri: lambdas/build_report
+      Handler: bootstrap
+      Environment:
+        Variables:
+          REGISTRATIONS_TABLE: !Ref RegistrationsTable
+          SECTIONS_TABLE: !Ref SectionsTable
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref RegistrationsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref SectionsTable
+
   RegistrationLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
@@ -379,6 +401,54 @@ Resources:
                   key:
                     - wildcard: "incoming/*.json"
 
+  ReportLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 14
+
+  ReportWorkflow:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Type: STANDARD
+      DefinitionUri: statemachine/report.asl.json
+      DefinitionSubstitutions:
+        BuildReportFunctionArn: !GetAtt BuildReportFunction.Arn
+        DataBucketName: !Ref DataBucket
+      Logging:
+        Level: ALL
+        IncludeExecutionData: true
+        Destinations:
+          - CloudWatchLogsLogGroup:
+              LogGroupArn: !GetAtt ReportLogGroup.Arn
+      Policies:
+        - LambdaInvokePolicy:
+            FunctionName: !Ref BuildReportFunction
+        # Direct S3 integration: reports are written under reports/ only.
+        - Statement:
+            - Effect: Allow
+              Action: s3:PutObject
+              Resource: !Sub "${DataBucket.Arn}/reports/*"
+        - Statement:
+            - Effect: Allow
+              Action:
+                - logs:CreateLogDelivery
+                - logs:GetLogDelivery
+                - logs:UpdateLogDelivery
+                - logs:DeleteLogDelivery
+                - logs:ListLogDeliveries
+                - logs:PutResourcePolicy
+                - logs:DescribeResourcePolicies
+                - logs:DescribeLogGroups
+              Resource: "*"
+      Events:
+        ReportSchedule:
+          Type: ScheduleV2
+          Properties:
+            Description: Generates the registration summary report every five minutes.
+            ScheduleExpression: rate(5 minutes)
+            State: !Ref ReportScheduleState
+            Input: !Sub '{"semester": "${ActiveSemester}"}'
+
 Outputs:
   DataBucketName:
     Value: !Ref DataBucket
@@ -400,3 +470,5 @@ Outputs:
     Value: !Ref RegistrationsTable
   FaultInjectionTableName:
     Value: !Ref FaultInjectionTable
+  ReportWorkflowArn:
+    Value: !Ref ReportWorkflow

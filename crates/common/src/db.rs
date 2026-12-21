@@ -56,24 +56,78 @@ pub async fn get_student(
         .transpose()
 }
 
-/// Runs a `Query` and collects every page (the 1 MB page limit is handled by
-/// the paginator) into typed values.
+/// Runs a `Query` on the table and collects every page (the 1 MB page limit
+/// is handled by the paginator) into typed values.
 pub async fn query_all<T: serde::de::DeserializeOwned>(
     ddb: &Client,
     table: &str,
     key_condition: &str,
     values: Item,
 ) -> Result<Vec<T>, AppError> {
-    let mut stream = ddb
+    run_query(
+        ddb,
+        table,
+        None,
+        key_condition,
+        values,
+        None,
+        HashMap::new(),
+    )
+    .await
+}
+
+/// Same, on a global secondary index. A GSI cannot be read consistently, so
+/// the result may lag behind the latest writes by a moment (fine for reports).
+/// `projection` limits the returned attributes; `names` defines the `#aliases`
+/// it uses.
+pub async fn query_index<T: serde::de::DeserializeOwned>(
+    ddb: &Client,
+    table: &str,
+    index: &str,
+    key_condition: &str,
+    values: Item,
+    projection: Option<&str>,
+    names: HashMap<String, String>,
+) -> Result<Vec<T>, AppError> {
+    run_query(
+        ddb,
+        table,
+        Some(index),
+        key_condition,
+        values,
+        projection,
+        names,
+    )
+    .await
+}
+
+async fn run_query<T: serde::de::DeserializeOwned>(
+    ddb: &Client,
+    table: &str,
+    index: Option<&str>,
+    key_condition: &str,
+    values: Item,
+    projection: Option<&str>,
+    names: HashMap<String, String>,
+) -> Result<Vec<T>, AppError> {
+    let mut request = ddb
         .query()
         .table_name(table)
         .key_condition_expression(key_condition)
         .set_expression_attribute_values(Some(values))
-        .consistent_read(true)
-        .into_paginator()
-        .items()
-        .send();
+        // Indexes reject consistent reads.
+        .consistent_read(index.is_none());
+    if let Some(index) = index {
+        request = request.index_name(index);
+    }
+    if let Some(projection) = projection {
+        request = request.projection_expression(projection);
+    }
+    if !names.is_empty() {
+        request = request.set_expression_attribute_names(Some(names));
+    }
 
+    let mut stream = request.into_paginator().items().send();
     let mut items = Vec::new();
     while let Some(item) = stream.next().await {
         items.push(item.map_err(transient("query"))?);

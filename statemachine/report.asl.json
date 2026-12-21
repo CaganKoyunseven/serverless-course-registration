@@ -1,0 +1,88 @@
+{
+  "Comment": "Scheduled reporting workflow (Standard): builds the summary and stores it in S3.",
+  "StartAt": "BuildReport",
+  "States": {
+    "BuildReport": {
+      "Type": "Task",
+      "Comment": "Reads Registrations and Sections of the semester and counts them.",
+      "Resource": "${BuildReportFunctionArn}",
+      "Parameters": { "semester.$": "$.semester" },
+      "ResultPath": "$.built",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "TransientError",
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0,
+          "JitterStrategy": "FULL"
+        }
+      ],
+      "Catch": [
+        { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "ReportFailed" }
+      ],
+      "Next": "StoreTimestampedReport"
+    },
+    "StoreTimestampedReport": {
+      "Type": "Task",
+      "Comment": "Keeps every report: reports/<semester>/report-<timestamp>.json",
+      "Resource": "arn:aws:states:::aws-sdk:s3:putObject",
+      "Parameters": {
+        "Bucket": "${DataBucketName}",
+        "Key.$": "States.Format('reports/{}/report-{}.json', $.built.report.semester, $.built.fileStamp)",
+        "Body.$": "$.built.report",
+        "ContentType": "application/json"
+      },
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": ["S3.SdkClientException", "S3.S3Exception", "States.TaskFailed"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0,
+          "JitterStrategy": "FULL"
+        }
+      ],
+      "Catch": [
+        { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "ReportFailed" }
+      ],
+      "Next": "StoreLatestReport"
+    },
+    "StoreLatestReport": {
+      "Type": "Task",
+      "Comment": "Always the newest report: reports/<semester>/latest.json",
+      "Resource": "arn:aws:states:::aws-sdk:s3:putObject",
+      "Parameters": {
+        "Bucket": "${DataBucketName}",
+        "Key.$": "States.Format('reports/{}/latest.json', $.built.report.semester)",
+        "Body.$": "$.built.report",
+        "ContentType": "application/json"
+      },
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": ["S3.SdkClientException", "S3.S3Exception", "States.TaskFailed"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0,
+          "JitterStrategy": "FULL"
+        }
+      ],
+      "Catch": [
+        { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "ReportFailed" }
+      ],
+      "Next": "ReportGenerated"
+    },
+    "ReportGenerated": { "Type": "Succeed" },
+    "ReportFailed": {
+      "Type": "Fail",
+      "Error": "ReportFailed",
+      "Cause": "The report could not be built or stored. See the execution history for the failed step."
+    }
+  }
+}

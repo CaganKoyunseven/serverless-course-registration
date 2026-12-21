@@ -8,6 +8,7 @@ pub mod error;
 pub mod fault;
 pub mod models;
 pub mod outcome;
+pub mod report;
 pub mod rules;
 pub mod validation;
 
