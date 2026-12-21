@@ -1,15 +1,10 @@
 {
-  "Comment": "Course registration workflow (WP1 spike: load and validate the request).",
+  "Comment": "Course registration workflow (Standard).",
   "StartAt": "LoadRequest",
   "States": {
     "LoadRequest": {
       "Type": "Task",
       "Resource": "${LoadRequestFunctionArn}",
-      "Parameters": {
-        "bucket.$": "$.detail.bucket.name",
-        "key.$": "$.detail.object.key"
-      },
-      "ResultPath": "$.load",
       "Retry": [
         {
           "ErrorEquals": [
@@ -25,11 +20,26 @@
           "JitterStrategy": "FULL"
         }
       ],
+      "ResultPath": "$.load",
+      "Comment": "Reads the S3 object, parses it and checks its structure.",
+      "Parameters": {
+        "bucket.$": "$.detail.bucket.name",
+        "key.$": "$.detail.object.key"
+      },
       "Catch": [
         {
-          "ErrorEquals": ["States.ALL"],
+          "ErrorEquals": [
+            "ValidationError"
+          ],
           "ResultPath": "$.error",
-          "Next": "RegistrationFailed"
+          "Next": "RecordMalformedRequest"
+        },
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "RecordLoadFailure"
         }
       ],
       "Next": "IsRequestValid"
@@ -40,21 +50,654 @@
         {
           "Variable": "$.load.valid",
           "BooleanEquals": true,
-          "Next": "RequestAccepted"
+          "Next": "ClaimRegistration"
         }
       ],
-      "Default": "RequestRejected"
+      "Default": "RecordInvalidRequest"
     },
-    "RequestAccepted": {
-      "Type": "Succeed"
+    "RecordMalformedRequest": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:putItem",
+      "Parameters": {
+        "TableName": "${RegistrationsTableName}",
+        "Item": {
+          "registrationId": {
+            "S.$": "States.Format('INVALID#{}', $.detail.object.key)"
+          },
+          "status": {
+            "S": "REJECTED"
+          },
+          "rejectionReason": {
+            "S": "INVALID_REQUEST"
+          },
+          "sourceKey": {
+            "S.$": "$.detail.object.key"
+          },
+          "receivedAt": {
+            "S.$": "$$.State.EnteredTime"
+          },
+          "processedAt": {
+            "S.$": "$$.State.EnteredTime"
+          }
+        }
+      },
+      "ResultPath": null,
+      "Next": "RequestRejected"
+    },
+    "RecordInvalidRequest": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:putItem",
+      "Parameters": {
+        "TableName": "${RegistrationsTableName}",
+        "Item": {
+          "registrationId": {
+            "S.$": "States.Format('INVALID#{}', $.detail.object.key)"
+          },
+          "status": {
+            "S": "REJECTED"
+          },
+          "rejectionReason": {
+            "S.$": "$.load.reason"
+          },
+          "sourceKey": {
+            "S.$": "$.detail.object.key"
+          },
+          "receivedAt": {
+            "S.$": "$$.State.EnteredTime"
+          },
+          "processedAt": {
+            "S.$": "$$.State.EnteredTime"
+          }
+        }
+      },
+      "ResultPath": null,
+      "Next": "RequestRejected"
+    },
+    "RecordLoadFailure": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:putItem",
+      "Parameters": {
+        "TableName": "${RegistrationsTableName}",
+        "Item": {
+          "registrationId": {
+            "S.$": "States.Format('INVALID#{}', $.detail.object.key)"
+          },
+          "status": {
+            "S": "FAILED"
+          },
+          "failedStep": {
+            "S": "LoadRequest"
+          },
+          "error": {
+            "S.$": "States.JsonToString($.error)"
+          },
+          "sourceKey": {
+            "S.$": "$.detail.object.key"
+          },
+          "receivedAt": {
+            "S.$": "$$.State.EnteredTime"
+          },
+          "processedAt": {
+            "S.$": "$$.State.EnteredTime"
+          }
+        }
+      },
+      "ResultPath": null,
+      "Next": "RegistrationFailed"
     },
     "RequestRejected": {
+      "Type": "Succeed",
+      "Comment": "Business outcome: the request was rejected and recorded."
+    },
+    "ClaimRegistration": {
+      "Type": "Task",
+      "Resource": "${ClaimRegistrationFunctionArn}",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "TransientError",
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0,
+          "JitterStrategy": "FULL"
+        }
+      ],
+      "ResultPath": "$.claim",
+      "Comment": "Conditional write: only the first upload of a registrationId is processed.",
+      "Parameters": {
+        "request.$": "$.load.request",
+        "sourceKey.$": "$.detail.object.key"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "FailedAtClaim"
+        }
+      ],
+      "Next": "IsDuplicate"
+    },
+    "IsDuplicate": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.claim.duplicate",
+          "BooleanEquals": true,
+          "Next": "DuplicateIgnored"
+        }
+      ],
+      "Default": "StudentChecks"
+    },
+    "DuplicateIgnored": {
+      "Type": "Succeed",
+      "Comment": "Duplicate request: nothing was processed again."
+    },
+    "StudentChecks": {
+      "Type": "Parallel",
+      "Comment": "Eligibility, tuition and student context do not depend on each other.",
+      "Branches": [
+        {
+          "StartAt": "CheckEligibility",
+          "States": {
+            "CheckEligibility": {
+              "Type": "Task",
+              "Resource": "${CheckEligibilityFunctionArn}",
+              "Retry": [
+                {
+                  "ErrorEquals": [
+                    "TransientError",
+                    "Lambda.ServiceException",
+                    "Lambda.AWSLambdaException",
+                    "Lambda.SdkClientException",
+                    "Lambda.TooManyRequestsException"
+                  ],
+                  "IntervalSeconds": 2,
+                  "MaxAttempts": 3,
+                  "BackoffRate": 2.0,
+                  "JitterStrategy": "FULL"
+                }
+              ],
+              "InputPath": "$.load.request",
+              "End": true
+            }
+          }
+        },
+        {
+          "StartAt": "CheckTuition",
+          "States": {
+            "CheckTuition": {
+              "Type": "Task",
+              "Resource": "${CheckTuitionFunctionArn}",
+              "Retry": [
+                {
+                  "ErrorEquals": [
+                    "TransientError",
+                    "Lambda.ServiceException",
+                    "Lambda.AWSLambdaException",
+                    "Lambda.SdkClientException",
+                    "Lambda.TooManyRequestsException"
+                  ],
+                  "IntervalSeconds": 2,
+                  "MaxAttempts": 3,
+                  "BackoffRate": 2.0,
+                  "JitterStrategy": "FULL"
+                }
+              ],
+              "InputPath": "$.load.request",
+              "End": true
+            }
+          }
+        },
+        {
+          "StartAt": "LoadStudentContext",
+          "States": {
+            "LoadStudentContext": {
+              "Type": "Task",
+              "Resource": "${LoadStudentContextFunctionArn}",
+              "Retry": [
+                {
+                  "ErrorEquals": [
+                    "TransientError",
+                    "Lambda.ServiceException",
+                    "Lambda.AWSLambdaException",
+                    "Lambda.SdkClientException",
+                    "Lambda.TooManyRequestsException"
+                  ],
+                  "IntervalSeconds": 2,
+                  "MaxAttempts": 3,
+                  "BackoffRate": 2.0,
+                  "JitterStrategy": "FULL"
+                }
+              ],
+              "InputPath": "$.load.request",
+              "End": true
+            }
+          }
+        }
+      ],
+      "ResultPath": "$.student",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "FailedAtStudentChecks"
+        }
+      ],
+      "Next": "IsStudentEligible"
+    },
+    "IsStudentEligible": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.student[0].ok",
+          "BooleanEquals": false,
+          "Next": "RejectNotEligible"
+        },
+        {
+          "Variable": "$.student[1].ok",
+          "BooleanEquals": false,
+          "Next": "RejectTuition"
+        }
+      ],
+      "Default": "EvaluateCourses"
+    },
+    "RejectNotEligible": {
+      "Type": "Pass",
+      "Parameters": {
+        "reason.$": "$.student[0].reason"
+      },
+      "ResultPath": "$.rejection",
+      "Next": "FinalizeRejected"
+    },
+    "RejectTuition": {
+      "Type": "Pass",
+      "Parameters": {
+        "reason.$": "$.student[1].reason"
+      },
+      "ResultPath": "$.rejection",
+      "Next": "FinalizeRejected"
+    },
+    "FinalizeRejected": {
+      "Type": "Task",
+      "Resource": "${FinalizeRegistrationFunctionArn}",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "TransientError",
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0,
+          "JitterStrategy": "FULL"
+        }
+      ],
+      "ResultPath": "$.final",
+      "Comment": "Stores a request-level rejection.",
+      "Parameters": {
+        "request.$": "$.load.request",
+        "rejectionReason.$": "$.rejection.reason"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "FailedAtFinalize"
+        }
+      ],
+      "Next": "SendNotification"
+    },
+    "EvaluateCourses": {
+      "Type": "Map",
+      "Comment": "One check_course call per requested course.",
+      "ItemsPath": "$.load.request.courses",
+      "MaxConcurrency": 10,
+      "ItemSelector": {
+        "semester.$": "$.load.request.semester",
+        "course.$": "$$.Map.Item.Value",
+        "history.$": "$.student[2].history",
+        "enrollments.$": "$.student[2].enrollments"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "CheckCourse",
+        "States": {
+          "CheckCourse": {
+            "Type": "Task",
+            "Resource": "${CheckCourseFunctionArn}",
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "TransientError",
+                  "Lambda.ServiceException",
+                  "Lambda.AWSLambdaException",
+                  "Lambda.SdkClientException",
+                  "Lambda.TooManyRequestsException"
+                ],
+                "IntervalSeconds": 2,
+                "MaxAttempts": 3,
+                "BackoffRate": 2.0,
+                "JitterStrategy": "FULL"
+              }
+            ],
+            "End": true
+          }
+        }
+      },
+      "ResultPath": "$.checks",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "FailedAtEvaluateCourses"
+        }
+      ],
+      "Next": "ResolveConflicts"
+    },
+    "ResolveConflicts": {
+      "Type": "Task",
+      "Resource": "${ResolveConflictsFunctionArn}",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "TransientError",
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0,
+          "JitterStrategy": "FULL"
+        }
+      ],
+      "ResultPath": "$.plan",
+      "Comment": "Sequential on purpose: timetable and credit rules need all course results together.",
+      "Parameters": {
+        "courses.$": "$.load.request.courses",
+        "checks.$": "$.checks",
+        "enrollments.$": "$.student[2].enrollments",
+        "registeredCredits.$": "$.student[2].registeredCredits",
+        "maxCredits.$": "$.student[2].maxCredits"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "FailedAtResolveConflicts"
+        }
+      ],
+      "Next": "HasCoursesToEnroll"
+    },
+    "HasCoursesToEnroll": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.plan.approvedCount",
+          "NumericGreaterThan": 0,
+          "Next": "EnrollCourses"
+        }
+      ],
+      "Default": "NoEnrollments"
+    },
+    "NoEnrollments": {
+      "Type": "Pass",
+      "Comment": "Nothing approved: rejected courses never touch capacity.",
+      "Result": [],
+      "ResultPath": "$.enrolled",
+      "Next": "FinalizeRegistration"
+    },
+    "EnrollCourses": {
+      "Type": "Map",
+      "Comment": "Sequential: keeps request order and avoids transaction conflicts on the credit counter.",
+      "ItemsPath": "$.plan.toEnroll",
+      "MaxConcurrency": 1,
+      "ItemSelector": {
+        "registrationId.$": "$.load.request.registrationId",
+        "studentId.$": "$.load.request.studentId",
+        "semester.$": "$.load.request.semester",
+        "maxCredits.$": "$.student[2].maxCredits",
+        "course.$": "$$.Map.Item.Value"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "EnrollCourse",
+        "States": {
+          "EnrollCourse": {
+            "Type": "Task",
+            "Resource": "${EnrollCourseFunctionArn}",
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "TransientError",
+                  "Lambda.ServiceException",
+                  "Lambda.AWSLambdaException",
+                  "Lambda.SdkClientException",
+                  "Lambda.TooManyRequestsException"
+                ],
+                "IntervalSeconds": 2,
+                "MaxAttempts": 3,
+                "BackoffRate": 2.0,
+                "JitterStrategy": "FULL"
+              }
+            ],
+            "End": true
+          }
+        }
+      },
+      "ResultPath": "$.enrolled",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "FailedAtEnrollCourses"
+        }
+      ],
+      "Next": "FinalizeRegistration"
+    },
+    "FinalizeRegistration": {
+      "Type": "Task",
+      "Resource": "${FinalizeRegistrationFunctionArn}",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "TransientError",
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0,
+          "JitterStrategy": "FULL"
+        }
+      ],
+      "ResultPath": "$.final",
+      "Comment": "Merges the per-course results and stores the final status.",
+      "Parameters": {
+        "request.$": "$.load.request",
+        "decisions.$": "$.plan.decisions",
+        "enrollResults.$": "$.enrolled"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "FailedAtFinalize"
+        }
+      ],
+      "Next": "SendNotification"
+    },
+    "SendNotification": {
+      "Type": "Task",
+      "Resource": "${SendNotificationFunctionArn}",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "TransientError",
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0,
+          "JitterStrategy": "FULL"
+        }
+      ],
+      "ResultPath": "$.notify",
+      "Comment": "Simulated notification. A failure here never undoes the registration.",
+      "Parameters": {
+        "request.$": "$.load.request",
+        "result.$": "$.final"
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.notifyError",
+          "Next": "MarkNotificationFailed"
+        }
+      ],
+      "Next": "RegistrationCompleted"
+    },
+    "MarkNotificationFailed": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:updateItem",
+      "Parameters": {
+        "TableName": "${RegistrationsTableName}",
+        "Key": {
+          "registrationId": {
+            "S.$": "$.load.request.registrationId"
+          }
+        },
+        "UpdateExpression": "SET notificationStatus = :failed",
+        "ExpressionAttributeValues": {
+          ":failed": {
+            "S": "FAILED"
+          }
+        }
+      },
+      "ResultPath": null,
+      "Next": "CompletedNotificationFailed"
+    },
+    "CompletedNotificationFailed": {
+      "Type": "Succeed",
+      "Comment": "The registration is complete; only the notification failed (decision D11)."
+    },
+    "RegistrationCompleted": {
       "Type": "Succeed"
+    },
+    "FailedAtClaim": {
+      "Type": "Pass",
+      "Comment": "Remember which step failed, then record it.",
+      "Result": "Claim",
+      "ResultPath": "$.failedStep",
+      "Next": "RecordFailure"
+    },
+    "FailedAtStudentChecks": {
+      "Type": "Pass",
+      "Comment": "Remember which step failed, then record it.",
+      "Result": "StudentChecks",
+      "ResultPath": "$.failedStep",
+      "Next": "RecordFailure"
+    },
+    "FailedAtEvaluateCourses": {
+      "Type": "Pass",
+      "Comment": "Remember which step failed, then record it.",
+      "Result": "EvaluateCourses",
+      "ResultPath": "$.failedStep",
+      "Next": "RecordFailure"
+    },
+    "FailedAtResolveConflicts": {
+      "Type": "Pass",
+      "Comment": "Remember which step failed, then record it.",
+      "Result": "ResolveConflicts",
+      "ResultPath": "$.failedStep",
+      "Next": "RecordFailure"
+    },
+    "FailedAtEnrollCourses": {
+      "Type": "Pass",
+      "Comment": "Remember which step failed, then record it.",
+      "Result": "EnrollCourses",
+      "ResultPath": "$.failedStep",
+      "Next": "RecordFailure"
+    },
+    "FailedAtFinalize": {
+      "Type": "Pass",
+      "Comment": "Remember which step failed, then record it.",
+      "Result": "Finalize",
+      "ResultPath": "$.failedStep",
+      "Next": "RecordFailure"
+    },
+    "RecordFailure": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:updateItem",
+      "Comment": "Stores status FAILED, the failed step and the error.",
+      "Parameters": {
+        "TableName": "${RegistrationsTableName}",
+        "Key": {
+          "registrationId": {
+            "S.$": "$.load.request.registrationId"
+          }
+        },
+        "UpdateExpression": "SET #status = :failed, #error = :error, failedStep = :step, processedAt = :now",
+        "ExpressionAttributeNames": {
+          "#status": "status",
+          "#error": "error"
+        },
+        "ExpressionAttributeValues": {
+          ":failed": {
+            "S": "FAILED"
+          },
+          ":error": {
+            "S.$": "States.JsonToString($.error)"
+          },
+          ":step": {
+            "S.$": "$.failedStep"
+          },
+          ":now": {
+            "S.$": "$$.State.EnteredTime"
+          }
+        }
+      },
+      "ResultPath": null,
+      "Next": "RegistrationFailed"
     },
     "RegistrationFailed": {
       "Type": "Fail",
       "Error": "RegistrationFailed",
-      "Cause": "A workflow step failed after retries."
+      "Cause": "A workflow step failed after retries. See the Registrations record (failedStep, error)."
     }
   }
 }

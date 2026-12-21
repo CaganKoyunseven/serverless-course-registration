@@ -313,6 +313,16 @@ Resources:
       DefinitionUri: statemachine/registration.asl.json
       DefinitionSubstitutions:
         LoadRequestFunctionArn: !GetAtt LoadRequestFunction.Arn
+        ClaimRegistrationFunctionArn: !GetAtt ClaimRegistrationFunction.Arn
+        CheckEligibilityFunctionArn: !GetAtt CheckEligibilityFunction.Arn
+        CheckTuitionFunctionArn: !GetAtt CheckTuitionFunction.Arn
+        LoadStudentContextFunctionArn: !GetAtt LoadStudentContextFunction.Arn
+        CheckCourseFunctionArn: !GetAtt CheckCourseFunction.Arn
+        ResolveConflictsFunctionArn: !GetAtt ResolveConflictsFunction.Arn
+        EnrollCourseFunctionArn: !GetAtt EnrollCourseFunction.Arn
+        FinalizeRegistrationFunctionArn: !GetAtt FinalizeRegistrationFunction.Arn
+        SendNotificationFunctionArn: !GetAtt SendNotificationFunction.Arn
+        RegistrationsTableName: !Ref RegistrationsTable
       Logging:
         Level: ALL
         IncludeExecutionData: true
@@ -322,6 +332,27 @@ Resources:
       Policies:
         - LambdaInvokePolicy:
             FunctionName: !Ref LoadRequestFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref ClaimRegistrationFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref CheckEligibilityFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref CheckTuitionFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref LoadStudentContextFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref CheckCourseFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref ResolveConflictsFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref EnrollCourseFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref FinalizeRegistrationFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref SendNotificationFunction
+        # Direct DynamoDB integration: RecordInvalidRequest, RecordFailure, MarkNotificationFailed
+        - DynamoDBWritePolicy:
+            TableName: !Ref RegistrationsTable
         - Statement:
             - Effect: Allow
               Action:
