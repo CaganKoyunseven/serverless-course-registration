@@ -1,6 +1,6 @@
 {
   "semester": "2026-FALL",
   "course": { "courseId": "SE4458", "sectionId": "01" },
-  "history": [{ "courseId": "SE3355", "status": "PASSED" }],
+  "history": [{ "courseId": "SE2201", "status": "PASSED" }],
   "enrollments": []
 }

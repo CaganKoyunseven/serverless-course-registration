@@ -36,17 +36,17 @@ The access patterns are known and key-based (one student, one course, one regist
 
 ## Seed data
 
-`db/seed/*.json` holds fictional students, courses, sections and academic history. `cargo run -p seed` loads them and `cargo run -p seed -- --reset` also empties `Enrollments`, `StudentSemesters`, `Registrations` and `FaultInjection` first, restoring all counters.
+`db/seed/*.json` holds fictional students, courses, sections and academic history. `cargo run -p seed` loads them and `cargo run -p seed -- --reset` first empties every table (including `Enrollments`, `StudentSemesters`, `Registrations` and `FaultInjection`) and then reloads the seed data, restoring all counters.
 
 | Student | Purpose |
 |---|---|
-| `S1001` | T1, T12 — valid student, `maxCredits` 18, passed `SE3355` and `SE2201` |
-| `S1002` | T2 — `INACTIVE` |
-| `S1003` | T3 — tuition `OUTSTANDING` |
-| `S1004` | T4 — no history, so `SE4458` misses its prerequisite |
-| `S1005` | T5 — requests the full section `SE4402-02` |
-| `S1006` | T6 — mixed outcomes (passed, failed and fresh courses) |
-| `S1007` | T7 — requests the overlapping `SE3310-01` and `MATH2101-01` |
-| `S1008` | T8 — `maxCredits` 9 |
-| `S1009`–`S1011` | T9, T10, T11 |
-| `S1012`, `S1013` | Last-seat race on `SE3320-01` (capacity 1) |
+| `STU-101` | T1, T12 — the student of the assignment's example request: `maxCredits` 18, passed only `SE2201`, so `SE4458`, `SE3355` and `SE4402` are all approved |
+| `STU-102` | T2 — `INACTIVE` |
+| `STU-103` | T3 — tuition `OUTSTANDING` |
+| `STU-104` | T4 — no history, so `SE4458` misses its prerequisite `SE2201` |
+| `STU-105` | T5 — requests the full section `SE4402-02` |
+| `STU-106` | T6 — mixed outcomes (passed `SE3355`, `SE2201`, `ENG1101`; failed `MATH2101`) |
+| `STU-107` | T7 — requests the overlapping `SE3310-01` and `MATH2101-01` |
+| `STU-108` | T8 — `maxCredits` 9 |
+| `STU-109`–`STU-111` | T9, T10, T11 |
+| `STU-112`, `STU-113` | Last-seat race on `SE3320-01` (capacity 1) |

@@ -51,7 +51,7 @@ async fn main() -> Result<(), Error> {
     .await
 }
 
-/// One readable line, e.g. `Registration REG-1 for S1001: PARTIALLY_APPROVED (2 approved, 1 rejected)`.
+/// One readable line, e.g. `Registration REG-1 for STU-101: PARTIALLY_APPROVED (2 approved, 1 rejected)`.
 fn build_message(request: &RegistrationRequest, result: &FinalResult) -> String {
     let approved = result
         .items

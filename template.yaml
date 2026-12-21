@@ -314,7 +314,7 @@ Resources:
       DefinitionSubstitutions:
         LoadRequestFunctionArn: !GetAtt LoadRequestFunction.Arn
       Logging:
-        Level: ERROR
+        Level: ALL
         IncludeExecutionData: true
         Destinations:
           - CloudWatchLogsLogGroup:

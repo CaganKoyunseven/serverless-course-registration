@@ -44,7 +44,7 @@ mod tests {
     fn valid() -> RegistrationRequest {
         RegistrationRequest {
             registration_id: "REG-1001".into(),
-            student_id: "S1001".into(),
+            student_id: "STU-101".into(),
             semester: "2026-FALL".into(),
             courses: vec![CourseRequest {
                 course_id: "SE4458".into(),

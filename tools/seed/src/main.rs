@@ -5,7 +5,7 @@
 //!
 //! ```text
 //! cargo run -p seed                 # load / overwrite seed items
-//! cargo run -p seed -- --reset      # also empty the runtime tables first
+//! cargo run -p seed -- --reset      # empty every table first, then load
 //! ```
 //!
 //! Table names are read from the CloudFormation stack outputs, so nothing is
@@ -26,7 +26,7 @@ const SEED_TABLES: [(&str, &str); 4] = [
     ("academic_history.json", "AcademicHistoryTableName"),
 ];
 
-/// Tables filled by the workflow at run time. `--reset` empties them.
+/// Tables filled by the workflow at run time. `--reset` empties them (and the seed tables).
 const RUNTIME_TABLES: [&str; 4] = [
     "EnrollmentsTableName",
     "StudentSemestersTableName",
@@ -165,7 +165,9 @@ async fn main() -> Result<()> {
     let ddb = Dynamo::new(&config);
 
     if options.reset {
-        for key in RUNTIME_TABLES {
+        // Seed tables are emptied too, so renamed or removed seed items cannot linger.
+        let seed_keys = SEED_TABLES.iter().map(|(_, key)| *key);
+        for key in RUNTIME_TABLES.into_iter().chain(seed_keys) {
             let table = table_name(&outputs, key)?;
             let deleted = clear_table(&ddb, table).await?;
             println!("reset  {key}: {deleted} item(s) deleted");
