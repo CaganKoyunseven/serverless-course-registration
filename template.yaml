@@ -225,6 +225,82 @@ Resources:
         - DynamoDBWritePolicy:
             TableName: !Ref FaultInjectionTable
 
+  CheckCourseFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: rust-cargolambda
+    Properties:
+      CodeUri: lambdas/check_course
+      Handler: bootstrap
+      Environment:
+        Variables:
+          COURSES_TABLE: !Ref CoursesTable
+          SECTIONS_TABLE: !Ref SectionsTable
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref CoursesTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref SectionsTable
+
+  ResolveConflictsFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: rust-cargolambda
+    Properties:
+      CodeUri: lambdas/resolve_conflicts
+      Handler: bootstrap
+
+  EnrollCourseFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: rust-cargolambda
+    Properties:
+      CodeUri: lambdas/enroll_course
+      Handler: bootstrap
+      Environment:
+        Variables:
+          ENROLLMENTS_TABLE: !Ref EnrollmentsTable
+          SECTIONS_TABLE: !Ref SectionsTable
+          STUDENT_SEMESTERS_TABLE: !Ref StudentSemestersTable
+      Policies:
+        - DynamoDBWritePolicy:
+            TableName: !Ref EnrollmentsTable
+        - DynamoDBWritePolicy:
+            TableName: !Ref SectionsTable
+        - DynamoDBWritePolicy:
+            TableName: !Ref StudentSemestersTable
+
+  FinalizeRegistrationFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: rust-cargolambda
+    Properties:
+      CodeUri: lambdas/finalize_registration
+      Handler: bootstrap
+      Environment:
+        Variables:
+          REGISTRATIONS_TABLE: !Ref RegistrationsTable
+      Policies:
+        - DynamoDBWritePolicy:
+            TableName: !Ref RegistrationsTable
+
+  SendNotificationFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: rust-cargolambda
+    Properties:
+      CodeUri: lambdas/send_notification
+      Handler: bootstrap
+      Environment:
+        Variables:
+          REGISTRATIONS_TABLE: !Ref RegistrationsTable
+          FAULT_INJECTION_TABLE: !Ref FaultInjectionTable
+      Policies:
+        - DynamoDBWritePolicy:
+            TableName: !Ref RegistrationsTable
+        - DynamoDBWritePolicy:
+            TableName: !Ref FaultInjectionTable
+
   RegistrationLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:

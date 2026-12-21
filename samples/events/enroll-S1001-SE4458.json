@@ -1,0 +1,10 @@
+{
+  "registrationId": "REG-W4-1",
+  "studentId": "S1001",
+  "semester": "2026-FALL",
+  "maxCredits": 18,
+  "course": {
+    "courseId": "SE4458", "sectionId": "01", "status": "APPROVED", "credits": 3,
+    "schedule": [{ "day": "TUE", "start": "13:00", "end": "15:50" }]
+  }
+}

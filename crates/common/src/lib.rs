@@ -1,10 +1,13 @@
 //! Shared building blocks for all Lambda functions.
 
 pub mod config;
+pub mod conflicts;
 pub mod db;
+pub mod enroll;
 pub mod error;
 pub mod fault;
 pub mod models;
+pub mod outcome;
 pub mod rules;
 pub mod validation;
 

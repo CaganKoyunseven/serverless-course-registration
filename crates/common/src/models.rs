@@ -107,3 +107,101 @@ pub struct StudentContext {
     pub history: Vec<HistoryEntry>,
     pub enrollments: Vec<EnrolledCourse>,
 }
+
+// ---------------------------------------------------------------------------
+// WP4: course evaluation, planning, enrolment and the final result
+// ---------------------------------------------------------------------------
+
+/// Outcome of one requested course. Serialised as `APPROVED` / `REJECTED`.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum ItemStatus {
+    Approved,
+    Rejected,
+}
+
+/// Status of a whole registration request.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum RequestStatus {
+    Processing,
+    Approved,
+    PartiallyApproved,
+    Rejected,
+    Failed,
+}
+
+/// A row of the `Courses` table.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Course {
+    pub course_id: String,
+    pub name: String,
+    pub credits: u32,
+    #[serde(default)]
+    pub prerequisites: Vec<String>,
+}
+
+/// A row of the `Sections` table.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Section {
+    pub course_id: String,
+    pub section_id: String,
+    pub semester: String,
+    pub max_capacity: u32,
+    pub enrolled_count: u32,
+    pub schedule: Vec<Slot>,
+}
+
+/// Result of `check_course` for one requested course.
+/// `credits` and `schedule` are filled only when `ok` is true.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct CourseCheck {
+    pub course_id: String,
+    pub section_id: String,
+    pub ok: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    #[serde(default)]
+    pub credits: u32,
+    #[serde(default)]
+    pub schedule: Vec<Slot>,
+}
+
+/// The planning decision for one course, in request order.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ItemDecision {
+    pub course_id: String,
+    pub section_id: String,
+    pub status: ItemStatus,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    #[serde(default)]
+    pub credits: u32,
+    #[serde(default)]
+    pub schedule: Vec<Slot>,
+}
+
+/// The final result of one course (also what `enroll_course` returns).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ItemResult {
+    pub course_id: String,
+    pub section_id: String,
+    pub status: ItemStatus,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+/// The final result of a registration request, stored in `Registrations`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct FinalResult {
+    pub status: RequestStatus,
+    pub items: Vec<ItemResult>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rejection_reason: Option<String>,
+}

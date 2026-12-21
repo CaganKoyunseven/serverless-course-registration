@@ -24,6 +24,7 @@ pub mod step {
     pub const CHECK_ELIGIBILITY: &str = "CHECK_ELIGIBILITY";
     pub const CHECK_TUITION: &str = "CHECK_TUITION";
     pub const LOAD_STUDENT_CONTEXT: &str = "LOAD_STUDENT_CONTEXT";
+    pub const NOTIFY: &str = "NOTIFY";
 }
 
 /// Where the attempt counters live and whether injection is switched on.

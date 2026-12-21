@@ -685,6 +685,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
+name = "check_course"
+version = "0.1.0"
+dependencies = [
+ "aws-sdk-dynamodb",
+ "common",
+ "lambda_runtime",
+ "serde",
+ "serde_dynamo",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "check_eligibility"
 version = "0.1.0"
 dependencies = [
@@ -973,6 +986,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "enroll_course"
+version = "0.1.0"
+dependencies = [
+ "aws-sdk-dynamodb",
+ "common",
+ "lambda_runtime",
+ "serde",
+ "serde_dynamo",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1002,6 +1028,19 @@ checksum = "a1f686ab92a9fb0eaf188f6c6c87b89490baa6fdb0db4544ba4dc47f7942489f"
 dependencies = [
  "rand_core",
  "subtle",
+]
+
+[[package]]
+name = "finalize_registration"
+version = "0.1.0"
+dependencies = [
+ "aws-sdk-dynamodb",
+ "common",
+ "lambda_runtime",
+ "serde",
+ "serde_dynamo",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]
@@ -1847,6 +1886,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
+name = "resolve_conflicts"
+version = "0.1.0"
+dependencies = [
+ "common",
+ "lambda_runtime",
+ "serde",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "rfc6979"
 version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1998,6 +2048,20 @@ name = "semver"
 version = "1.0.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd"
+
+[[package]]
+name = "send_notification"
+version = "0.1.0"
+dependencies = [
+ "aws-sdk-dynamodb",
+ "common",
+ "lambda_runtime",
+ "serde",
+ "serde_dynamo",
+ "serde_json",
+ "tokio",
+ "tracing",
+]
 
 [[package]]
 name = "serde"
