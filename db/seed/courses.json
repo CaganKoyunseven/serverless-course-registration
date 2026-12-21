@@ -1,0 +1,52 @@
+[
+  {
+    "courseId": "SE2201",
+    "name": "Data Structures",
+    "credits": 3,
+    "prerequisites": []
+  },
+  {
+    "courseId": "SE3355",
+    "name": "Web Programming",
+    "credits": 3,
+    "prerequisites": []
+  },
+  {
+    "courseId": "SE3310",
+    "name": "Databases",
+    "credits": 3,
+    "prerequisites": []
+  },
+  {
+    "courseId": "SE3320",
+    "name": "Distributed Systems",
+    "credits": 3,
+    "prerequisites": []
+  },
+  {
+    "courseId": "SE4402",
+    "name": "Software Testing",
+    "credits": 3,
+    "prerequisites": []
+  },
+  {
+    "courseId": "SE4458",
+    "name": "Software for Large Scale Systems",
+    "credits": 3,
+    "prerequisites": [
+      "SE3355"
+    ]
+  },
+  {
+    "courseId": "MATH2101",
+    "name": "Linear Algebra",
+    "credits": 3,
+    "prerequisites": []
+  },
+  {
+    "courseId": "ENG1101",
+    "name": "Academic English",
+    "credits": 2,
+    "prerequisites": []
+  }
+]

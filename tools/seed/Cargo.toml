@@ -1,0 +1,13 @@
+[package]
+name = "seed"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow = "1.0.105"
+aws-config = "1.15.0"
+aws-sdk-cloudformation = "1.148.0"
+aws-sdk-dynamodb = "1.144.0"
+serde_json = "1.0.157"
+tokio = { version = "1.55.0", features = ["macros", "rt-multi-thread"] }

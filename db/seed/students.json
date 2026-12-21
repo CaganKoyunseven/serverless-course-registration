@@ -1,0 +1,106 @@
+[
+  {
+    "studentId": "S1001",
+    "name": "Test Student 1001",
+    "status": "ACTIVE",
+    "eligible": true,
+    "tuitionStatus": "PAID",
+    "maxCredits": 18
+  },
+  {
+    "studentId": "S1002",
+    "name": "Test Student 1002",
+    "status": "INACTIVE",
+    "eligible": false,
+    "tuitionStatus": "PAID",
+    "maxCredits": 18
+  },
+  {
+    "studentId": "S1003",
+    "name": "Test Student 1003",
+    "status": "ACTIVE",
+    "eligible": true,
+    "tuitionStatus": "OUTSTANDING",
+    "maxCredits": 18
+  },
+  {
+    "studentId": "S1004",
+    "name": "Test Student 1004",
+    "status": "ACTIVE",
+    "eligible": true,
+    "tuitionStatus": "PAID",
+    "maxCredits": 18
+  },
+  {
+    "studentId": "S1005",
+    "name": "Test Student 1005",
+    "status": "ACTIVE",
+    "eligible": true,
+    "tuitionStatus": "PAID",
+    "maxCredits": 18
+  },
+  {
+    "studentId": "S1006",
+    "name": "Test Student 1006",
+    "status": "ACTIVE",
+    "eligible": true,
+    "tuitionStatus": "PAID",
+    "maxCredits": 18
+  },
+  {
+    "studentId": "S1007",
+    "name": "Test Student 1007",
+    "status": "ACTIVE",
+    "eligible": true,
+    "tuitionStatus": "PAID",
+    "maxCredits": 18
+  },
+  {
+    "studentId": "S1008",
+    "name": "Test Student 1008",
+    "status": "ACTIVE",
+    "eligible": true,
+    "tuitionStatus": "PAID",
+    "maxCredits": 9
+  },
+  {
+    "studentId": "S1009",
+    "name": "Test Student 1009",
+    "status": "ACTIVE",
+    "eligible": true,
+    "tuitionStatus": "PAID",
+    "maxCredits": 18
+  },
+  {
+    "studentId": "S1010",
+    "name": "Test Student 1010",
+    "status": "ACTIVE",
+    "eligible": true,
+    "tuitionStatus": "PAID",
+    "maxCredits": 18
+  },
+  {
+    "studentId": "S1011",
+    "name": "Test Student 1011",
+    "status": "ACTIVE",
+    "eligible": true,
+    "tuitionStatus": "PAID",
+    "maxCredits": 18
+  },
+  {
+    "studentId": "S1012",
+    "name": "Test Student 1012",
+    "status": "ACTIVE",
+    "eligible": true,
+    "tuitionStatus": "PAID",
+    "maxCredits": 18
+  },
+  {
+    "studentId": "S1013",
+    "name": "Test Student 1013",
+    "status": "ACTIVE",
+    "eligible": true,
+    "tuitionStatus": "PAID",
+    "maxCredits": 18
+  }
+]

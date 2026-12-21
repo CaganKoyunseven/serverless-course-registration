@@ -1,0 +1,100 @@
+[
+  {
+    "studentId": "S1001",
+    "courseId": "SE3355",
+    "status": "PASSED",
+    "semester": "2025-FALL",
+    "grade": "BB"
+  },
+  {
+    "studentId": "S1001",
+    "courseId": "SE2201",
+    "status": "PASSED",
+    "semester": "2025-FALL",
+    "grade": "BA"
+  },
+  {
+    "studentId": "S1003",
+    "courseId": "SE3355",
+    "status": "PASSED",
+    "semester": "2025-FALL",
+    "grade": "CB"
+  },
+  {
+    "studentId": "S1005",
+    "courseId": "SE3355",
+    "status": "PASSED",
+    "semester": "2025-FALL",
+    "grade": "BB"
+  },
+  {
+    "studentId": "S1006",
+    "courseId": "SE3355",
+    "status": "PASSED",
+    "semester": "2025-FALL",
+    "grade": "AA"
+  },
+  {
+    "studentId": "S1006",
+    "courseId": "SE2201",
+    "status": "PASSED",
+    "semester": "2025-FALL",
+    "grade": "BB"
+  },
+  {
+    "studentId": "S1006",
+    "courseId": "ENG1101",
+    "status": "PASSED",
+    "semester": "2025-FALL",
+    "grade": "BA"
+  },
+  {
+    "studentId": "S1006",
+    "courseId": "MATH2101",
+    "status": "FAILED",
+    "semester": "2025-FALL",
+    "grade": "FF"
+  },
+  {
+    "studentId": "S1008",
+    "courseId": "SE3355",
+    "status": "PASSED",
+    "semester": "2025-FALL",
+    "grade": "BB"
+  },
+  {
+    "studentId": "S1009",
+    "courseId": "SE3355",
+    "status": "PASSED",
+    "semester": "2025-FALL",
+    "grade": "BB"
+  },
+  {
+    "studentId": "S1010",
+    "courseId": "SE3355",
+    "status": "PASSED",
+    "semester": "2025-FALL",
+    "grade": "BB"
+  },
+  {
+    "studentId": "S1011",
+    "courseId": "SE3355",
+    "status": "PASSED",
+    "semester": "2025-FALL",
+    "grade": "BB"
+  },
+  {
+    "studentId": "S1012",
+    "courseId": "SE3355",
+    "status": "PASSED",
+    "semester": "2025-FALL",
+    "grade": "BB"
+  },
+  {
+    "studentId": "S1013",
+    "courseId": "SE3355",
+    "status": "PASSED",
+    "semester": "2025-FALL",
+    "grade": "BB"
+  }
+]
