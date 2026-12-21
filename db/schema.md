@@ -11,7 +11,7 @@ All tables use **on-demand** capacity (`PAY_PER_REQUEST`). Table names are gener
 | `Sections` | `courseId` | `sectionKey` = `<semester>#<sectionId>` | `semester`, `sectionId`, `courseSection`, `maxCapacity`, `enrolledCount`, `schedule` (list of `{day, start, end}`) | Course Sections |
 | `AcademicHistory` | `studentId` | `courseId` | `status` (`PASSED`/`FAILED`/`IN_PROGRESS`), `semester`, `grade` | Academic History |
 | `StudentSemesters` | `studentId` | `semester` | `registeredCredits` | Credit counter per semester |
-| `Enrollments` | `studentId` | `enrollKey` = `<semester>#<courseId>` | `sectionId`, `registrationId`, `credits`, `schedule`, `enrolledAt` | Current enrolment |
+| `Enrollments` | `studentId` | `enrollKey` = `<semester>#<courseId>` | `courseId`, `sectionId`, `registrationId`, `credits`, `schedule`, `enrolledAt` | Current enrolment |
 | `Registrations` | `registrationId` | – | `studentId`, `semester`, `status`, `sourceKey`, `receivedAt`, `processedAt`, `items`, `rejectionReason`, `notificationStatus`, `duplicateAttempts`, `error` | Registration Requests and Items |
 | `FaultInjection` | `faultKey` = `<registrationId>#<step>` | – | `attempts` | Test support only |
 

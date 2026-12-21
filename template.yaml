@@ -139,9 +139,91 @@ Resources:
     Properties:
       CodeUri: lambdas/load_request
       Handler: bootstrap
+      Environment:
+        Variables:
+          FAULT_INJECTION_TABLE: !Ref FaultInjectionTable
       Policies:
         - S3ReadPolicy:
             BucketName: !Ref DataBucket
+        - DynamoDBWritePolicy:
+            TableName: !Ref FaultInjectionTable
+
+  ClaimRegistrationFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: rust-cargolambda
+    Properties:
+      CodeUri: lambdas/claim_registration
+      Handler: bootstrap
+      Environment:
+        Variables:
+          REGISTRATIONS_TABLE: !Ref RegistrationsTable
+          FAULT_INJECTION_TABLE: !Ref FaultInjectionTable
+      Policies:
+        - DynamoDBWritePolicy:
+            TableName: !Ref RegistrationsTable
+        - DynamoDBWritePolicy:
+            TableName: !Ref FaultInjectionTable
+
+  CheckEligibilityFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: rust-cargolambda
+    Properties:
+      CodeUri: lambdas/check_eligibility
+      Handler: bootstrap
+      Environment:
+        Variables:
+          STUDENTS_TABLE: !Ref StudentsTable
+          FAULT_INJECTION_TABLE: !Ref FaultInjectionTable
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref StudentsTable
+        - DynamoDBWritePolicy:
+            TableName: !Ref FaultInjectionTable
+
+  CheckTuitionFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: rust-cargolambda
+    Properties:
+      CodeUri: lambdas/check_tuition
+      Handler: bootstrap
+      Environment:
+        Variables:
+          STUDENTS_TABLE: !Ref StudentsTable
+          FAULT_INJECTION_TABLE: !Ref FaultInjectionTable
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref StudentsTable
+        - DynamoDBWritePolicy:
+            TableName: !Ref FaultInjectionTable
+
+  LoadStudentContextFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: rust-cargolambda
+    Properties:
+      CodeUri: lambdas/load_student_context
+      Handler: bootstrap
+      Environment:
+        Variables:
+          STUDENTS_TABLE: !Ref StudentsTable
+          ACADEMIC_HISTORY_TABLE: !Ref AcademicHistoryTable
+          ENROLLMENTS_TABLE: !Ref EnrollmentsTable
+          STUDENT_SEMESTERS_TABLE: !Ref StudentSemestersTable
+          FAULT_INJECTION_TABLE: !Ref FaultInjectionTable
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref StudentsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref AcademicHistoryTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref EnrollmentsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref StudentSemestersTable
+        - DynamoDBWritePolicy:
+            TableName: !Ref FaultInjectionTable
 
   RegistrationLogGroup:
     Type: AWS::Logs::LogGroup

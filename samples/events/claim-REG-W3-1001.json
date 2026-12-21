@@ -1,0 +1,9 @@
+{
+  "request": {
+    "registrationId": "REG-W3-1001",
+    "studentId": "S1001",
+    "semester": "2026-FALL",
+    "courses": [{ "courseId": "SE4458", "sectionId": "01" }]
+  },
+  "sourceKey": "incoming/REG-W3-1001.json"
+}

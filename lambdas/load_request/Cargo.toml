@@ -13,4 +13,3 @@ serde = "1.0.230"
 serde_json = "1.0.157"
 tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread"] }
 tracing = "0.1.45"
-tracing-subscriber = { version = "0.3.24", features = ["json", "env-filter"] }

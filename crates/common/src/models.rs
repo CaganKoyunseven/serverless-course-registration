@@ -35,3 +35,75 @@ pub struct SimulateFailure {
     #[serde(default)]
     pub times: u32,
 }
+
+/// A row of the `Students` table.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Student {
+    pub student_id: String,
+    pub name: String,
+    pub status: String,
+    pub eligible: bool,
+    pub tuition_status: String,
+    pub max_credits: u32,
+}
+
+/// One meeting slot of a section, e.g. `MON 09:00-11:50`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Slot {
+    pub day: String,
+    pub start: String,
+    pub end: String,
+}
+
+/// Result of a student check Lambda. `reason` is set only when `ok` is false.
+#[derive(Debug, Serialize, Deserialize, PartialEq)]
+pub struct CheckResult {
+    pub ok: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+impl CheckResult {
+    pub fn from_rule(rule: Result<(), &'static str>) -> Self {
+        match rule {
+            Ok(()) => CheckResult {
+                ok: true,
+                reason: None,
+            },
+            Err(reason) => CheckResult {
+                ok: false,
+                reason: Some(reason.to_string()),
+            },
+        }
+    }
+}
+
+/// One course of the academic history (`AcademicHistory` table).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct HistoryEntry {
+    pub course_id: String,
+    /// `PASSED`, `FAILED` or `IN_PROGRESS`.
+    pub status: String,
+}
+
+/// A course the student is already enrolled in this semester (`Enrollments` table).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct EnrolledCourse {
+    pub course_id: String,
+    pub section_id: String,
+    pub credits: u32,
+    pub schedule: Vec<Slot>,
+}
+
+/// Everything later steps need to know about the student, loaded once.
+#[derive(Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct StudentContext {
+    pub max_credits: u32,
+    pub registered_credits: u32,
+    pub history: Vec<HistoryEntry>,
+    pub enrollments: Vec<EnrolledCourse>,
+}
