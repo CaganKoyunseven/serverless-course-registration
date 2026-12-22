@@ -40,7 +40,7 @@ The access patterns are known and key-based (one student, one course, one regist
 
 | Student | Purpose |
 |---|---|
-| `STU-101` | T1, T12 — the student of the assignment's example request: `maxCredits` 18, passed only `SE2201`, so `SE4458`, `SE3355` and `SE4402` are all approved |
+| `STU-101` | T1 — the student of the assignment's example request: `maxCredits` 18, passed only `SE2201`, so `SE4458`, `SE3355` and `SE4402` are all approved |
 | `STU-102` | T2 — `INACTIVE` |
 | `STU-103` | T3 — tuition `OUTSTANDING` |
 | `STU-104` | T4 — no history, so `SE4458` misses its prerequisite `SE2201` |
@@ -48,5 +48,8 @@ The access patterns are known and key-based (one student, one course, one regist
 | `STU-106` | T6 — mixed outcomes (passed `SE3355`, `SE2201`, `ENG1101`; failed `MATH2101`) |
 | `STU-107` | T7 — requests the overlapping `SE3310-01` and `MATH2101-01` |
 | `STU-108` | T8 — `maxCredits` 9 |
-| `STU-109`–`STU-111` | T9, T10, T11 |
-| `STU-112`, `STU-113` | Last-seat race on `SE3320-01` (capacity 1) |
+| `STU-109`, `STU-110`, `STU-111` | T9 (transient failure), T10 (permanent failure), T11 (duplicates) |
+| `STU-112` | T12 — successful registration, database effects |
+| `STU-113` | T14 — notification failure |
+
+`SE3320-01` has capacity 1 and is reserved for an optional last-seat race (two requests for one seat) that is not part of the numbered tests.
