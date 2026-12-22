@@ -1,0 +1,29 @@
+{
+  "Name": "registration-upload-rule",
+  "Description": "Starts the registration workflow when a JSON request is created under incoming/ in the data bucket. Mirrors the RegistrationUploaded event in template.yaml.",
+  "State": "ENABLED",
+  "EventPattern": {
+    "source": ["aws.s3"],
+    "detail-type": ["Object Created"],
+    "detail": {
+      "bucket": {
+        "name": ["<DATA_BUCKET_NAME>"]
+      },
+      "object": {
+        "key": [{ "wildcard": "incoming/*.json" }]
+      }
+    }
+  },
+  "Targets": [
+    {
+      "Id": "RegistrationWorkflow",
+      "Arn": "arn:aws:states:<REGION>:<ACCOUNT_ID>:stateMachine:<REGISTRATION_WORKFLOW_NAME>",
+      "RoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/<EVENTBRIDGE_INVOKE_ROLE>"
+    }
+  ],
+  "Notes": [
+    "The bucket must have EventBridge notifications enabled (EventBridgeConfiguration.EventBridgeEnabled = true).",
+    "Only incoming/*.json matches, so reports written under reports/ never start the registration workflow.",
+    "In the deployed stack SAM creates the rule and its invoke role; the placeholders are filled by CloudFormation."
+  ]
+}

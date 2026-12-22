@@ -1,0 +1,16 @@
+{
+  "Name": "report-schedule",
+  "Description": "Generates the registration summary report every five minutes. Mirrors the ReportSchedule event in template.yaml.",
+  "ScheduleExpression": "rate(5 minutes)",
+  "FlexibleTimeWindow": { "Mode": "OFF" },
+  "State": "ENABLED",
+  "Target": {
+    "Arn": "arn:aws:states:<REGION>:<ACCOUNT_ID>:stateMachine:<REPORT_WORKFLOW_NAME>",
+    "RoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/<SCHEDULER_INVOKE_ROLE>",
+    "Input": "{\"semester\": \"2026-FALL\"}"
+  },
+  "Notes": [
+    "The template parameter ReportScheduleState sets State (ENABLED or DISABLED); the deployed stack keeps it DISABLED outside test and demo windows to avoid cost.",
+    "The input semester comes from the ActiveSemester template parameter."
+  ]
+}
