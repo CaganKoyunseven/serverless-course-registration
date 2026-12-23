@@ -56,7 +56,9 @@ A request ends in one of five states: `APPROVED` (all courses approved), `PARTIA
 
 ## 2. System architecture
 
-The architecture diagram (draw.io source and PNG export) is in `architecture/`.
+![Architecture diagram](architecture/architecture.png)
+
+The draw.io source of the diagram is [`architecture/architecture.drawio`](architecture/architecture.drawio). The same flow in short form:
 
 ```
 samples/*.json ──upload──► S3 bucket  incoming/*.json
