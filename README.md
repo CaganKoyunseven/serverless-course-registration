@@ -301,6 +301,14 @@ The assignment leaves several points open. Each decision below has five parts: t
 - **Implementation.** The Lambda of the named step increments a counter in the `FaultInjection` table and throws `TransientError` while the counter is at most `times`, or `PermanentError` every time.
 - **Limitation.** It is a test mechanism, not a business feature. In a real deployment `FaultInjectionEnabled` must be `false`.
 
+### D16. Registration eligibility and tuition
+
+- **Scenario.** What makes a student allowed to register?
+- **Decision.** The student must exist, have status `ACTIVE` and have `eligible = true`, and the tuition status must be `PAID`. Otherwise the whole request is rejected with `STUDENT_NOT_FOUND`, `STUDENT_NOT_ELIGIBLE` or `TUITION_OUTSTANDING`.
+- **Reason.** These conditions belong to the student, not to a single course, so no course of the request can be accepted. A separate `eligible` flag lets the university block an active student for any other reason.
+- **Implementation.** `check_eligibility` and `check_tuition` run in the `StudentChecks` Parallel state; the `IsStudentEligible` Choice state routes to the rejection. If both fail, the eligibility reason is reported. Tests T2 and T3.
+- **Limitation.** Tuition is a single status: no partial payments, amount thresholds or deadlines.
+
 ## 6. Deployment and configuration
 
 ### Prerequisites
@@ -387,7 +395,7 @@ Express workflows are cheaper per request and handle a much higher start rate, b
 
 ### 8.2 DynamoDB under concurrent Lambda executions
 
-Many Lambda instances read and write the same tables at the same time. The design relies on DynamoDB's conditional writes and transactions, not on locks in the code:
+The reasons for choosing DynamoDB are in section 4 (decision D10). Under load, many Lambda instances read and write the same tables at the same time. The design relies on DynamoDB's conditional writes and transactions, not on locks in the code:
 
 - every state change that must not happen twice is a conditional write (`attribute_not_exists` for the claim and for the enrolment);
 - the two counters change only in one `TransactWriteItems` call, which is atomic and isolated;
@@ -431,6 +439,7 @@ Either all three succeed or none is applied.
 ## 9. Known limitations
 
 - **Partial results after a technical failure.** Courses are enrolled one by one. If a technical failure happens after some courses were enrolled, those enrolments stay and the registration is recorded as `FAILED`; there is no compensation step.
+- **Concurrent requests of one student can create a timetable conflict.** Conflicts are checked against the enrolments read at the start of the workflow, and the enrolment transaction has no timetable condition. If one student sends two requests with overlapping courses at the same moment, both can be approved. Capacity, credit limit and duplicate courses stay protected, because the transaction checks them. A fix would be a per-student version number checked inside the transaction, or processing the requests of one student one at a time (for example with an SQS FIFO queue).
 - **Failed ids cannot be reused.** A `FAILED` request that is uploaded again with the same `registrationId` is treated as a duplicate.
 - **Malformed files** are stored as `INVALID#<s3 key>` and are not part of the semester report.
 - **Report scope.** One semester per report and cumulative; the report is computed from `Query` calls on the two indexes, so a very large semester needs pagination time and a longer Lambda timeout.
